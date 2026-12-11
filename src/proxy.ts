@@ -38,7 +38,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
   if (signedIn && path === "/login") {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    // getClaims only checks the token locally. Before bouncing to the dashboard, confirm with Supabase
+    // that the session still exists: if it was ended elsewhere, the dashboard would send the visitor
+    // straight back here and the two redirects would loop forever. Clear the dead session instead.
+    const { data: live } = await supabase.auth.getUser();
+    if (live.user) return NextResponse.redirect(new URL("/dashboard", request.url));
+    await supabase.auth.signOut({ scope: "local" });
+    return response;
   }
   return response;
 }

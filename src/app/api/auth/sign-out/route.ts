@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 // deployments, so it keeps working on a page that was opened before an update.
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // "local" ends only this browser's session. The default ("global") would also sign out everyone
+  // else using the same account, which matters for the shared demo accounts.
+  await supabase.auth.signOut({ scope: "local" });
   return NextResponse.redirect(new URL("/login", request.url), { status: 303 });
 }

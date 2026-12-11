@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/form-controls";
 import { demoSignIn, signIn } from "@/app/actions/auth";
+import { isStaleDeploymentError, promptRefresh } from "@/components/stale-page";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(signIn, null);
@@ -36,8 +37,14 @@ export function DemoButtons({ accounts, next }: { accounts: { key: string; label
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const r = await demoSignIn(a.key, next);
-              if (r && !r.ok) toast.error(r.error);
+              try {
+                const r = await demoSignIn(a.key, next);
+                if (r && !r.ok) toast.error(r.error);
+              } catch (e) {
+                // Success redirects by throwing a navigation signal: let Next.js handle anything that is not a stale page.
+                if (isStaleDeploymentError(e)) promptRefresh("stale");
+                else throw e;
+              }
             })
           }
         >
